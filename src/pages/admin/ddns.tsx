@@ -437,7 +437,7 @@ export default function DDNSPage() {
                     "proxy",
                     "ttl",
                     "current_ip",
-                    "last_check",
+                    "last_change",
                     "actions",
                   ].map((key) => (
                     <Table.ColumnHeaderCell key={key}>
@@ -510,10 +510,24 @@ export default function DDNSPage() {
                         {record.ttl === 1 ? t("ddns.auto") : `${record.ttl}s`}
                       </Table.Cell>
                       <Table.Cell>
-                        <Text size="2">{record.last_ip || "—"}</Text>
+                        <Text as="div" size="2">
+                          {record.last_ip || "—"}
+                        </Text>
+                        {record.source_node.length > 1 &&
+                          record.last_ip &&
+                          record.last_node && (
+                            <Text as="div" size="1" color="gray">
+                              {t("ddns.via_node", { name: record.last_node })}
+                            </Text>
+                          )}
                       </Table.Cell>
                       <Table.Cell>
-                        <Text size="1">{time(record.last_checked_at)}</Text>
+                        <Text as="div" size="1">
+                          {time(record.last_update_at)}
+                        </Text>
+                        <Text as="div" size="1" color="gray">
+                          {t("ddns.last_check")} {time(record.last_checked_at)}
+                        </Text>
                       </Table.Cell>
                       <Table.Cell>
                         <Flex gap="2" align="center">
