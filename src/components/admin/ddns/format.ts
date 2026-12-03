@@ -37,6 +37,19 @@ export function formatClock(value: string, lang: string): string {
   return new Date(value).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" });
 }
 
+/**
+ * A future time: "in 4 minutes" within the hour, then the time of day, with the
+ * date when it is not today. Null when it is less than a minute away or past.
+ */
+export function formatUntil(value: string, lang: string, now = Date.now()): string | null {
+  const at = new Date(value).getTime();
+  if (Number.isNaN(at)) return null;
+  const minutes = Math.round((at - now) / MINUTE);
+  if (minutes < 1) return null;
+  if (minutes < 60) return new Intl.RelativeTimeFormat(lang, { numeric: "auto" }).format(minutes, "minute");
+  return new Date(at).toDateString() === new Date(now).toDateString() ? formatClock(value, lang) : formatShort(value, lang, now);
+}
+
 export function formatFull(value: string, lang: string): string {
   return new Date(value).toLocaleString(lang);
 }

@@ -2,7 +2,7 @@ import { Badge, Button, Callout, Card, Flex, Text } from "@radix-ui/themes";
 import { CircleCheck, CircleX, Clock, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { DDNSRecord, DDNSSettings } from "./api.ts";
-import { formatClock, formatRelative } from "./format.ts";
+import { formatRelative, formatUntil } from "./format.ts";
 import { countStatuses, lastRun, statusColor, statusOrder, type RecordStatus } from "./status.ts";
 
 const icons: Record<RecordStatus, typeof CircleCheck> = {
@@ -12,6 +12,9 @@ const icons: Record<RecordStatus, typeof CircleCheck> = {
   no_source: TriangleAlert,
   error: CircleX,
 };
+
+// Only statuses that need attention are counted in the bar.
+const attention = statusOrder.filter((s) => s !== "ok" && s !== "updated");
 
 export function StatusBadge({ status, onClick, label }: { status: RecordStatus; onClick?: () => void; label?: string }) {
   const { t } = useTranslation();
@@ -34,7 +37,7 @@ function Dot({ color }: { color: string }) {
   return (
     <span
       aria-hidden
-      className="inline-block size-2.5 shrink-0 rounded-full"
+      className="inline-block size-2 shrink-0 rounded-full"
       style={{ background: `var(--${color}-9)`, boxShadow: `0 0 0 3px var(--${color}-a4)` }}
     />
   );
@@ -56,6 +59,7 @@ export function StatusBar({
   const last = lastRun(records);
   const ready = settings.api_token_set || records.some((r) => r.api_token_set);
   const dot = !settings.enabled ? "gray" : ready ? "green" : "amber";
+  const next = settings.next_run_at ? formatUntil(settings.next_run_at, i18n.language) : null;
   const meta = [
     settings.enabled ? t("ddns.every_minutes", { count: settings.interval }) : null,
     settings.running
@@ -64,7 +68,9 @@ export function StatusBar({
         ? t("ddns.last_run", { time: formatRelative(last, i18n.language, Date.now(), t("ddns.just_now")) })
         : t("ddns.never_run"),
     settings.enabled && settings.next_run_at && !settings.running
-      ? t("ddns.next_run", { time: formatClock(settings.next_run_at, i18n.language) })
+      ? next
+        ? t("ddns.next_run", { time: next })
+        : t("ddns.next_run_soon")
       : null,
   ].filter(Boolean);
 
@@ -85,26 +91,21 @@ export function StatusBar({
           </Flex>
         </Callout.Root>
       )}
-      <Card size="2">
+      <Card size="1">
         <Flex justify="between" align="center" gap="3" wrap="wrap">
-          <Flex direction="column" gap="2" style={{ minWidth: 0 }}>
-            <Flex align="center" gap="2" wrap="wrap">
-              <Dot color={dot} />
-              <Text weight="bold">{settings.enabled ? t("ddns.schedule_on") : t("ddns.schedule_off")}</Text>
-              <Text size="2" color="gray">
-                {meta.join(" · ")}
-              </Text>
-            </Flex>
-            <Flex gap="2" wrap="wrap" align="center">
-              <Badge variant="outline" color="gray">
-                {t("ddns.records_count", { count: records.length })}
-              </Badge>
-              {statusOrder
-                .filter((s) => counts[s] > 0)
-                .map((s) => (
-                  <StatusBadge key={s} status={s} label={`${t(`ddns.status_${s}`)} ${counts[s]}`} />
-                ))}
-            </Flex>
+          <Flex align="center" gap="2" wrap="wrap" style={{ minWidth: 0 }}>
+            <Dot color={dot} />
+            <Text size="2" weight="bold">
+              {settings.enabled ? t("ddns.schedule_on") : t("ddns.schedule_off")}
+            </Text>
+            <Text size="2" color="gray">
+              {meta.join(" · ")}
+            </Text>
+            {attention
+              .filter((s) => counts[s] > 0)
+              .map((s) => (
+                <StatusBadge key={s} status={s} label={`${t(`ddns.status_${s}`)} ${counts[s]}`} />
+              ))}
           </Flex>
           <Flex gap="2" align="center" wrap="wrap">
             <Badge variant="soft" color={settings.api_token_set ? "green" : "amber"}>
