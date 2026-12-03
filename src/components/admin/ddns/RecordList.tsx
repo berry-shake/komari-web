@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { Badge, Button, Card, DropdownMenu, Flex, IconButton, Table, Text } from "@radix-ui/themes";
+import { Badge, Button, Card, DropdownMenu, Flex, IconButton, Table, Text, Tooltip } from "@radix-ui/themes";
 import { CircleX, Clock, Ellipsis, Pencil, Plus, RefreshCw, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -93,18 +93,44 @@ function useRecordTimes(record: DDNSRecord) {
   return { changed: time(record.last_update_at), checked: time(record.last_checked_at) };
 }
 
-function RecordActions({ syncing, disabled, onSync, onEdit, onDelete, onShowLogs }: Omit<RowProps, "record" | "nodes">) {
+function RecordActions({
+  syncing,
+  disabled,
+  onSync,
+  onEdit,
+  onDelete,
+  onShowLogs,
+  compact = false,
+}: Omit<RowProps, "record" | "nodes"> & { compact?: boolean }) {
   const { t } = useTranslation();
+  const syncLabel = syncing ? t("ddns.syncing_short") : t("ddns.sync_record");
   return (
     <Flex gap="3" align="center" justify="end" className="whitespace-nowrap">
-      <Button size="1" variant="ghost" disabled={disabled || syncing} onClick={onSync}>
-        <RefreshCw size={13} className={syncing ? "animate-spin" : undefined} aria-hidden />
-        {syncing ? t("ddns.syncing_short") : t("ddns.sync_record")}
-      </Button>
-      <Button size="1" variant="ghost" disabled={disabled} onClick={onEdit}>
-        <Pencil size={13} aria-hidden />
-        {t("ddns.edit")}
-      </Button>
+      {compact ? (
+        <>
+          <Tooltip content={syncLabel}>
+            <IconButton size="1" variant="ghost" disabled={disabled || syncing} onClick={onSync} aria-label={syncLabel}>
+              <RefreshCw size={14} className={syncing ? "animate-spin" : undefined} />
+            </IconButton>
+          </Tooltip>
+          <Tooltip content={t("ddns.edit")}>
+            <IconButton size="1" variant="ghost" disabled={disabled} onClick={onEdit} aria-label={t("ddns.edit")}>
+              <Pencil size={14} />
+            </IconButton>
+          </Tooltip>
+        </>
+      ) : (
+        <>
+          <Button size="1" variant="ghost" disabled={disabled || syncing} onClick={onSync}>
+            <RefreshCw size={13} className={syncing ? "animate-spin" : undefined} aria-hidden />
+            {syncLabel}
+          </Button>
+          <Button size="1" variant="ghost" disabled={disabled} onClick={onEdit}>
+            <Pencil size={13} aria-hidden />
+            {t("ddns.edit")}
+          </Button>
+        </>
+      )}
       <DropdownMenu.Root>
         <DropdownMenu.Trigger>
           <IconButton size="1" variant="ghost" color="gray" aria-label={t("ddns.more_actions")}>
@@ -123,7 +149,7 @@ function RecordActions({ syncing, disabled, onSync, onEdit, onDelete, onShowLogs
   );
 }
 
-function RecordName({ record }: { record: DDNSRecord }) {
+function RecordName({ record, ttl = false }: { record: DDNSRecord; ttl?: boolean }) {
   const { t } = useTranslation();
   return (
     <>
@@ -138,11 +164,46 @@ function RecordName({ record }: { record: DDNSRecord }) {
           {t("ddns.proxied_badge")}
         </Badge>
       )}
+      {ttl && (
+        <Text size="1" color="gray" className="whitespace-nowrap">
+          {record.proxied || record.ttl === 1 ? t("ddns.ttl_auto") : t("ddns.ttl_value", { value: record.ttl })}
+        </Text>
+      )}
     </>
   );
 }
 
-const COLUMNS = 8;
+/** An address that may wrap only after the colons of an IPv6 address. */
+function Address({ ip }: { ip: string }) {
+  if (!ip) return <>—</>;
+  return (
+    <>
+      {ip.split(":").map((part, i) => (
+        <span key={i}>
+          {i > 0 && (
+            <>
+              :<wbr />
+            </>
+          )}
+          {part}
+        </span>
+      ))}
+    </>
+  );
+}
+
+// The actions column stays in view if a long name or address still makes the
+// table scroll sideways.
+// Rows are tinted with a translucent colour (the header), so the opaque cell
+// repeats the row's tint over the panel colour.
+const rowTint = "var(--table-row-background-color, transparent)";
+const stickyEnd: CSSProperties = {
+  position: "sticky",
+  right: 0,
+  background: `linear-gradient(${rowTint}, ${rowTint}), var(--color-panel-solid)`,
+};
+
+const COLUMNS = 6;
 
 /** One table row per record, plus a row under it when there is something to explain. */
 function RecordRows(props: RowProps) {
@@ -157,7 +218,7 @@ function RecordRows(props: RowProps) {
       <Table.Row align="center">
         <Table.Cell style={cell}>
           <Flex align="center" gap="2" wrap="wrap">
-            <RecordName record={record} />
+            <RecordName record={record} ttl />
           </Flex>
           {record.comment && (
             <Text as="div" size="1" color="gray" style={{ overflowWrap: "anywhere" }}>
@@ -169,8 +230,8 @@ function RecordRows(props: RowProps) {
           <StatusBadge status={record.status} onClick={onShowLogs} />
         </Table.Cell>
         <Table.Cell style={cell}>
-          <Text size="2" className="whitespace-nowrap" style={mono}>
-            {record.last_ip || "—"}
+          <Text size="2" style={mono}>
+            <Address ip={record.last_ip} />
           </Text>
         </Table.Cell>
         <Table.Cell style={cell}>
@@ -179,22 +240,15 @@ function RecordRows(props: RowProps) {
           </Text>
         </Table.Cell>
         <Table.Cell style={cell}>
-          <Text size="2" color="gray" className="whitespace-nowrap">
-            {record.proxied || record.ttl === 1 ? t("ddns.ttl_auto_option") : `${record.ttl}s`}
+          <Text as="div" size="1" color="gray" className="whitespace-nowrap" title={changed.title}>
+            {t("ddns.last_change_label", { time: changed.text })}
+          </Text>
+          <Text as="div" size="1" color="gray" className="whitespace-nowrap" title={checked.title}>
+            {t("ddns.checked_label", { time: checked.text })}
           </Text>
         </Table.Cell>
-        <Table.Cell style={cell}>
-          <Text size="2" color="gray" className="whitespace-nowrap" title={changed.title}>
-            {changed.text}
-          </Text>
-        </Table.Cell>
-        <Table.Cell style={cell}>
-          <Text size="2" color="gray" className="whitespace-nowrap" title={checked.title}>
-            {checked.text}
-          </Text>
-        </Table.Cell>
-        <Table.Cell style={cell}>
-          <RecordActions {...props} />
+        <Table.Cell style={{ ...cell, ...stickyEnd }}>
+          <RecordActions {...props} compact />
         </Table.Cell>
       </Table.Row>
       {problem && (
@@ -212,17 +266,18 @@ function RecordRows(props: RowProps) {
 function RecordTable({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <Table.Root variant="surface">
+    // Radix clips the table with overflow: hidden, which would make the table
+    // itself the sticky actions column's scroll container; clip keeps the
+    // rounded corners without that.
+    <Table.Root variant="surface" className="[&_.rt-TableRootTable]:overflow-clip!">
       <Table.Header>
         <Table.Row>
           <Table.ColumnHeaderCell>{t("ddns.column_record")}</Table.ColumnHeaderCell>
           <Table.ColumnHeaderCell>{t("ddns.column_status")}</Table.ColumnHeaderCell>
           <Table.ColumnHeaderCell>{t("ddns.column_ip")}</Table.ColumnHeaderCell>
           <Table.ColumnHeaderCell>{t("ddns.column_source")}</Table.ColumnHeaderCell>
-          <Table.ColumnHeaderCell>TTL</Table.ColumnHeaderCell>
-          <Table.ColumnHeaderCell>{t("ddns.column_changed")}</Table.ColumnHeaderCell>
-          <Table.ColumnHeaderCell>{t("ddns.column_checked")}</Table.ColumnHeaderCell>
-          <Table.ColumnHeaderCell>
+          <Table.ColumnHeaderCell>{t("ddns.column_time")}</Table.ColumnHeaderCell>
+          <Table.ColumnHeaderCell style={stickyEnd}>
             <span className="sr-only">{t("ddns.column_actions")}</span>
           </Table.ColumnHeaderCell>
         </Table.Row>
@@ -334,24 +389,26 @@ export function RecordList({
     onDelete: () => onDelete(record),
     onShowLogs: () => onShowLogs(record),
   });
-  // Wide screens get a table, narrow ones compact cards. Both render and CSS
-  // shows one, so the right layout appears without waiting for a media query.
+  // A table when the content area fits it (about 950px), compact cards
+  // otherwise. The
+  // sidebar takes part of the window, so this follows the content width rather
+  // than the window. Both render and CSS shows one, avoiding a layout flash.
   return (
-    <>
-      <div className="hidden xl:block">
+    <div className="@container">
+      <div className="hidden @min-[60rem]:block">
         <RecordTable>
           {records.map((record) => (
             <RecordRows key={record.id} {...rowProps(record)} />
           ))}
         </RecordTable>
       </div>
-      <div className="xl:hidden">
+      <div className="@min-[60rem]:hidden">
         <Flex direction="column" gap="2">
           {records.map((record) => (
             <RecordCard key={record.id} {...rowProps(record)} />
           ))}
         </Flex>
       </div>
-    </>
+    </div>
   );
 }
