@@ -25,11 +25,11 @@ export function ConfirmDialog({
         <Flex justify="end" gap="3" mt="4">
           <AlertDialog.Cancel>
             <Button variant="soft" color="gray" disabled={pending}>
-              {t("ddns.cancel")}
+              {t("cancel")}
             </Button>
           </AlertDialog.Cancel>
           <Button color="red" disabled={pending} onClick={onConfirm}>
-            {pending ? t("ddns.working") : confirmLabel}
+            {pending ? t("working") : confirmLabel}
           </Button>
         </Flex>
       </AlertDialog.Content>

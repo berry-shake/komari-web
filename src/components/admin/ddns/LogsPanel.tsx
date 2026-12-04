@@ -3,7 +3,7 @@ import { Badge, Box, Button, Callout, Flex, Select, Table, Text } from "@radix-u
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ddnsApi, errorMessage, type DDNSLog, type DDNSRecord, type LogPage, type LogQuery } from "./api.ts";
-import { ConfirmDialog } from "./ConfirmDialog.tsx";
+import { ConfirmDialog } from "../ConfirmDialog.tsx";
 import { formatFull, formatRelative } from "./format.ts";
 
 const actions = ["create", "update", "skip", "error", "sync", "add", "edit", "delete", "notify"];

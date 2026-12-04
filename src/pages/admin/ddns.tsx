@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Box, Button, Callout, Flex, Tabs, Text } from "@radix-ui/themes";
 import { Plus, RefreshCw, Settings } from "lucide-react";
 import { ddnsApi, errorMessage, type DDNSRecord, type SyncResult } from "@/components/admin/ddns/api.ts";
-import { ConfirmDialog } from "@/components/admin/ddns/ConfirmDialog.tsx";
+import { ConfirmDialog } from "@/components/admin/ConfirmDialog.tsx";
 import { LogsPanel } from "@/components/admin/ddns/LogsPanel.tsx";
 import { RecordEditor, type SavedRecord } from "@/components/admin/ddns/RecordEditor.tsx";
 import { RecordList } from "@/components/admin/ddns/RecordList.tsx";
