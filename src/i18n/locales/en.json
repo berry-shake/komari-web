@@ -825,7 +825,12 @@
     "reload": "Reload",
     "auto_update": "Automatic updates",
     "load_failed": "Could not read the web interface version: {{message}}",
-    "footnote": "Built-in version {{embedded}} · server API level {{level}}. Automatic updates check every 6 hours and only install versions compatible with this server."
+    "footnote": "Built-in version {{embedded}} · server API level {{level}}. Automatic updates check every 6 hours and only install versions compatible with this server.",
+    "check_failed_short": "Check failed",
+    "needs_server_short": "Newer version needs a server update",
+    "auto_badge": "Auto update",
+    "expand": "Show details",
+    "collapse": "Hide details"
   },
   "time": {
     "ago": "Ago",

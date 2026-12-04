@@ -825,7 +825,12 @@
     "reload": "刷新",
     "auto_update": "自动更新",
     "load_failed": "无法读取前端版本：{{message}}",
-    "footnote": "内置版本 {{embedded}} · 服务端接口级别 {{level}}。自动更新每 6 小时检查一次，只安装与当前服务端兼容的版本。"
+    "footnote": "内置版本 {{embedded}} · 服务端接口级别 {{level}}。自动更新每 6 小时检查一次，只安装与当前服务端兼容的版本。",
+    "check_failed_short": "检查失败",
+    "needs_server_short": "新版本需要先更新服务端",
+    "auto_badge": "自动更新",
+    "expand": "展开",
+    "collapse": "收起"
   },
   "time": {
     "ago": "前",

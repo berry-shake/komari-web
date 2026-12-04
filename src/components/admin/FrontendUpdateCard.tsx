@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, Flex, Switch, Text } from "@radix-ui/themes";
-import { RefreshCw, RotateCcw, Download } from "lucide-react";
+import { Badge, Button, Card, Flex, IconButton, Switch, Text } from "@radix-ui/themes";
+import { ChevronDown, Download, RefreshCw, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -32,6 +32,8 @@ async function request(path: string, method = "GET", body?: unknown): Promise<Fr
   return result.data;
 }
 
+const OPEN_KEY = "komari:frontend-update-open";
+
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Shows which web interface is in use and installs compatible web releases. */
@@ -40,6 +42,13 @@ export default function FrontendUpdateCard() {
   const [status, setStatus] = useState<FrontendStatus | null>(null);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState<"" | "check" | "update" | "rollback" | "auto">("");
+  // Collapsed by default; the choice is remembered in this browser.
+  const [open, setOpen] = useState(() => localStorage.getItem(OPEN_KEY) === "1");
+  const toggle = () => {
+    const next = !open;
+    localStorage.setItem(OPEN_KEY, next ? "1" : "0");
+    setOpen(next);
+  };
 
   useEffect(() => {
     request("")
@@ -103,64 +112,91 @@ export default function FrontendUpdateCard() {
   else if (check) summary = { text: t("frontend_update.up_to_date") };
   const checkedAt = check ? new Date(check.checked_at).toLocaleString(i18n.language) : "";
   const working = busy !== "" || status.updating;
+  // The collapsed row keeps one short line; the full text is in the details.
+  let short = summary.text;
+  if (check?.error) short = t("frontend_update.check_failed_short");
+  else if (!available && check?.latest && !check.latest.compatible) short = t("frontend_update.needs_server_short");
 
   return (
-    <Card size="2">
+    <Card size="1">
       <Flex direction="column" gap="3">
-        <Flex justify="between" align="start" gap="3" wrap="wrap">
-          <Flex direction="column" gap="1" style={{ minWidth: 0 }}>
-            <Flex align="center" gap="2" wrap="wrap">
-              <Text weight="bold">{t("frontend_update.title")}</Text>
-              <Badge variant="surface" color="gray">
-                {status.version}
-              </Badge>
-              <Badge variant="soft" color={status.source === "installed" ? "blue" : "gray"}>
-                {status.source === "installed" ? t("frontend_update.source_installed") : t("frontend_update.source_embedded")}
-              </Badge>
-            </Flex>
-            <Text size="1" color="gray">
-              {t("frontend_update.description")}
+        <Flex justify="between" align="center" gap="2" wrap="wrap">
+          <Flex align="center" gap="2" wrap="wrap" style={{ minWidth: 0 }}>
+            <Text size="2" weight="bold">
+              {t("frontend_update.title")}
             </Text>
+            <Badge variant="surface" color="gray">
+              {status.version}
+            </Badge>
+            <Badge variant="soft" color={status.source === "installed" ? "blue" : "gray"}>
+              {status.source === "installed" ? t("frontend_update.source_installed") : t("frontend_update.source_embedded")}
+            </Badge>
+            <Text size="1" color={summary.color ?? "gray"} title={summary.text}>
+              {short}
+            </Text>
+            {status.auto_update && (
+              <Badge variant="soft" color="green">
+                {t("frontend_update.auto_badge")}
+              </Badge>
+            )}
           </Flex>
-          <Flex gap="2" wrap="wrap">
-            <Button variant="soft" disabled={working} onClick={() => run("check", "/check")}>
-              <RefreshCw size={14} className={busy === "check" ? "animate-spin" : undefined} aria-hidden />
-              {busy === "check" ? t("frontend_update.checking") : t("frontend_update.check")}
-            </Button>
+          <Flex align="center" gap="2">
             {available && (
-              <Button disabled={working} onClick={() => run("update", "/update")}>
-                <Download size={14} aria-hidden />
+              <Button size="1" disabled={working} onClick={() => run("update", "/update")}>
+                <Download size={13} aria-hidden />
                 {busy === "update" ? t("frontend_update.updating") : t("frontend_update.update_to", { version: available.version })}
               </Button>
             )}
-            {status.source === "installed" && (
-              <Button variant="soft" color="gray" disabled={working} onClick={() => run("rollback", "/rollback")}>
-                <RotateCcw size={14} aria-hidden />
-                {t("frontend_update.rollback", { version: status.embedded_version })}
-              </Button>
-            )}
+            <Button size="1" variant="soft" disabled={working} onClick={() => run("check", "/check")}>
+              <RefreshCw size={13} className={busy === "check" ? "animate-spin" : undefined} aria-hidden />
+              {busy === "check" ? t("frontend_update.checking") : t("frontend_update.check")}
+            </Button>
+            <IconButton
+              size="1"
+              variant="ghost"
+              color="gray"
+              aria-expanded={open}
+              aria-label={open ? t("frontend_update.collapse") : t("frontend_update.expand")}
+              title={open ? t("frontend_update.collapse") : t("frontend_update.expand")}
+              onClick={toggle}
+            >
+              <ChevronDown size={15} style={{ transform: open ? "rotate(180deg)" : undefined, transition: "transform 150ms" }} />
+            </IconButton>
           </Flex>
         </Flex>
-        <Flex justify="between" align="center" gap="3" wrap="wrap">
-          <Text size="2" color={summary.color}>
-            {summary.text}
-            {checkedAt && (
-              <Text size="1" color="gray">
-                {" · "}
-                {t("frontend_update.checked_at", { time: checkedAt })}
+        {open && (
+          <Flex direction="column" gap="3" pt="3" style={{ borderTop: "1px solid var(--gray-a5)" }}>
+            <Text size="1" color="gray">
+              {t("frontend_update.description")}
+            </Text>
+            <Text size="2" color={summary.color}>
+              {summary.text}
+              {checkedAt && (
+                <Text size="1" color="gray">
+                  {" · "}
+                  {t("frontend_update.checked_at", { time: checkedAt })}
+                </Text>
+              )}
+            </Text>
+            <Flex justify="between" align="center" gap="3" wrap="wrap">
+              <Text as="label" size="2">
+                <Flex gap="2" align="center">
+                  <Switch checked={status.auto_update} disabled={working} onCheckedChange={setAuto} />
+                  <span>{t("frontend_update.auto_update")}</span>
+                </Flex>
               </Text>
-            )}
-          </Text>
-          <Text as="label" size="2">
-            <Flex gap="2" align="center">
-              <Switch checked={status.auto_update} disabled={working} onCheckedChange={setAuto} />
-              <span>{t("frontend_update.auto_update")}</span>
+              {status.source === "installed" && (
+                <Button size="1" variant="soft" color="gray" disabled={working} onClick={() => run("rollback", "/rollback")}>
+                  <RotateCcw size={13} aria-hidden />
+                  {t("frontend_update.rollback", { version: status.embedded_version })}
+                </Button>
+              )}
             </Flex>
-          </Text>
-        </Flex>
-        <Text size="1" color="gray">
-          {t("frontend_update.footnote", { embedded: status.embedded_version, level: status.api_level })}
-        </Text>
+            <Text size="1" color="gray">
+              {t("frontend_update.footnote", { embedded: status.embedded_version, level: status.api_level })}
+            </Text>
+          </Flex>
+        )}
       </Flex>
     </Card>
   );
