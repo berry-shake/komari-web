@@ -1074,6 +1074,9 @@
     "install_title": "インストールコマンド · {{name}}",
     "column_node": "ノード",
     "column_status": "状態",
+    "column_version": "バージョン",
+    "column_group_tags": "グループ / タグ",
+    "version_outdated": "最新バージョン {{version}} より古いです",
     "column_ip": "IP アドレス",
     "column_billing": "請求",
     "column_actions": "操作",
@@ -1164,5 +1167,16 @@
     "error_traffic": "0 以上の数値を入力してください",
     "kernel": "カーネル",
     "cores": "{{count}} コア"
+  },
+  "node_picker": {
+    "title": "サーバーを選択",
+    "search": "名前、IP、グループ、タグで検索",
+    "by_group": "グループで選択",
+    "invert": "選択を反転",
+    "clear": "クリア",
+    "only_selected": "選択中のみ表示",
+    "empty": "一致するサーバーはありません",
+    "missing": "削除済みのサーバー {{count}} 台が選択されたままです。",
+    "remove_missing": "外す"
   }
 }

@@ -185,6 +185,24 @@ export function groupsOf(nodes: { group?: string }[]): string[] {
   return seen;
 }
 
+/** Orders dotted numeric versions such as 1.2.10 and 1.2.9; other text sorts first. */
+export function compareVersions(a: string, b: string): number {
+  const parse = (v: string) => (/^\d+(\.\d+)*$/.test(v) ? v.split(".").map(Number) : null);
+  const pa = parse(a.replace(/^v/, ""));
+  const pb = parse(b.replace(/^v/, ""));
+  if (!pa || !pb) return pa ? 1 : pb ? -1 : 0;
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d) return d > 0 ? 1 : -1;
+  }
+  return 0;
+}
+
+/** The newest agent version among the nodes, or "". */
+export function latestVersion(nodes: { version?: string }[]): string {
+  return nodes.reduce((best, node) => (node.version && compareVersions(node.version, best) > 0 ? node.version : best), "");
+}
+
 /** A long IPv6 address as its first two and last groups, e.g. 2001:b011:…:f722. */
 export function shortAddress(ip: string, max = 22): string {
   if (ip.length <= max || !ip.includes(":")) return ip;

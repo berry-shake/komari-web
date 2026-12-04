@@ -1,5 +1,5 @@
 import React from "react";
-import { Dialog, Button, Flex } from "@radix-ui/themes";
+import { Dialog, Button, Flex, Text } from "@radix-ui/themes";
 import NodeSelector from "./NodeSelector";
 import { useNodeDetails } from "@/contexts/NodeDetailsContext";
 import { useTranslation } from "react-i18next";
@@ -11,6 +11,7 @@ interface NodeSelectorDialogProps {
   onChange: (uuids: string[]) => void;
   title?: React.ReactNode;
   className?: string;
+  /** Kept for callers; the count is always shown in the footer. */
   hiddenDescription?: boolean;
   hiddenUuidOnlyClient?: boolean;
   children?: React.ReactNode; // 新增 children 属性
@@ -23,7 +24,6 @@ const NodeSelectorDialog: React.FC<NodeSelectorDialogProps> = ({
   onChange,
   title,
   className,
-  hiddenDescription,
   hiddenUuidOnlyClient,
   children, // 解构 children
 }) => {
@@ -39,26 +39,10 @@ const NodeSelectorDialog: React.FC<NodeSelectorDialogProps> = ({
     if (open) setTemp(value ?? []);
   }, [open, value]);
 
-  const allUuids = React.useMemo(() => {
-    const uuids = nodeDetail.map((n) => n.uuid);
-    if (hiddenUuidOnlyClient) {
-      return uuids.filter(
-        (u) => !nodeDetail.find((n) => n.uuid === u)?.is_only_client
-      );
-    }
-    return uuids;
-  }, [nodeDetail, hiddenUuidOnlyClient]);
-  const totalCount = allUuids.length;
-  const isAllSelected =
-    totalCount > 0 && allUuids.every((u) => temp.includes(u));
-
-  const handleToggleAll = () => {
-    if (isAllSelected) {
-      setTemp(temp.filter((u) => !allUuids.includes(u)));
-    } else {
-      setTemp(Array.from(new Set([...temp, ...allUuids])));
-    }
-  };
+  const total = React.useMemo(
+    () => (hiddenUuidOnlyClient ? nodeDetail.filter((n) => !n.is_only_client) : nodeDetail).length,
+    [nodeDetail, hiddenUuidOnlyClient],
+  );
 
   const handleOk = () => {
     onChange(temp);
@@ -68,40 +52,26 @@ const NodeSelectorDialog: React.FC<NodeSelectorDialogProps> = ({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Trigger>
-        {children ? children : <Button>{title || t("common.select")}</Button>}
+        {children ? children : <Button>{title || t("node_picker.title")}</Button>}
       </Dialog.Trigger>
-      <Dialog.Content style={{ maxWidth: 400 }}>
-        <Dialog.Title>{title || t("common.select")}</Dialog.Title>
-        <Flex direction="column" gap="3">
-          <Flex justify="between" align="center" gap="2">
-            <label className="text-sm text-gray-600">
-              {t("common.selected_total", {
-                count: temp.length,
-                total: totalCount,
-              })}
-            </label>
-            <Button
-              type="button"
-              variant="soft"
-              size="1"
-              onClick={handleToggleAll}
-              disabled={totalCount === 0}
-            >
-              {isAllSelected
-                ? t("common.deselect_all")
-                : t("common.select_all")}
-            </Button>
-          </Flex>
-          <NodeSelector
-            value={temp}
-            onChange={setTemp}
-            className={className}
-            hiddenUuidOnlyClient={hiddenUuidOnlyClient}
-            hiddenDescription={hiddenDescription}
-          />
-          <Flex justify="end" gap="2">
+      <Dialog.Content maxWidth="640px" aria-describedby={undefined}>
+        <Dialog.Title>{title || t("node_picker.title")}</Dialog.Title>
+        <NodeSelector
+          value={temp}
+          onChange={setTemp}
+          className={className}
+          hiddenUuidOnlyClient={hiddenUuidOnlyClient}
+          hiddenDescription
+        />
+        <Flex justify="between" align="center" gap="3" mt="4" wrap="wrap">
+          <Text size="2" color="gray">
+            {t("common.selected_total", { count: temp.length, total })}
+          </Text>
+          <Flex gap="2">
             <Dialog.Close>
-              <Button variant="soft">{t("common.cancel")}</Button>
+              <Button variant="soft" color="gray">
+                {t("common.cancel")}
+              </Button>
             </Dialog.Close>
             <Button onClick={handleOk}>{t("common.done")}</Button>
           </Flex>

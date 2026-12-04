@@ -1107,6 +1107,9 @@
     "install_title": "Install command · {{name}}",
     "column_node": "Node",
     "column_status": "Status",
+    "column_version": "Version",
+    "column_group_tags": "Group / tags",
+    "version_outdated": "Older than the newest version, {{version}}",
     "column_ip": "IP address",
     "column_billing": "Billing",
     "column_actions": "Actions",
@@ -1200,5 +1203,17 @@
     "kernel": "Kernel",
     "cores_one": "{{count}} core",
     "cores_other": "{{count}} cores"
+  },
+  "node_picker": {
+    "title": "Choose servers",
+    "search": "Search name, IP, group or tag",
+    "by_group": "By group",
+    "invert": "Invert",
+    "clear": "Clear",
+    "only_selected": "Selected only",
+    "empty": "No servers match",
+    "missing_one": "{{count}} deleted server is still selected.",
+    "missing_other": "{{count}} deleted servers are still selected.",
+    "remove_missing": "Remove"
   }
 }

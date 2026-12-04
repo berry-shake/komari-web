@@ -1074,6 +1074,9 @@
     "install_title": "Perintah instalasi · {{name}}",
     "column_node": "Node",
     "column_status": "Status",
+    "column_version": "Versi",
+    "column_group_tags": "Grup / tag",
+    "version_outdated": "Lebih lama dari versi terbaru, {{version}}",
     "column_ip": "Alamat IP",
     "column_billing": "Tagihan",
     "column_actions": "Aksi",
@@ -1164,5 +1167,16 @@
     "error_traffic": "Isi angka 0 atau lebih",
     "kernel": "Kernel",
     "cores": "{{count}} inti"
+  },
+  "node_picker": {
+    "title": "Pilih server",
+    "search": "Cari nama, IP, grup, atau tag",
+    "by_group": "Per grup",
+    "invert": "Balik pilihan",
+    "clear": "Kosongkan",
+    "only_selected": "Hanya yang dipilih",
+    "empty": "Tidak ada server yang cocok",
+    "missing": "{{count}} server yang sudah dihapus masih dipilih.",
+    "remove_missing": "Hapus"
   }
 }

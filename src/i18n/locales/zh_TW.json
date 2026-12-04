@@ -1099,6 +1099,9 @@
     "install_title": "安裝指令 · {{name}}",
     "column_node": "節點",
     "column_status": "狀態",
+    "column_version": "版本",
+    "column_group_tags": "分組 / 標籤",
+    "version_outdated": "低於最新版本 {{version}}",
     "column_ip": "IP 位址",
     "column_billing": "帳單",
     "column_actions": "操作",
@@ -1189,5 +1192,16 @@
     "error_traffic": "請輸入不小於 0 的數字",
     "kernel": "核心",
     "cores": "{{count}} 核"
+  },
+  "node_picker": {
+    "title": "選擇伺服器",
+    "search": "搜尋名稱、IP、分組或標籤",
+    "by_group": "依分組",
+    "invert": "反選",
+    "clear": "清空",
+    "only_selected": "只看已選",
+    "empty": "沒有符合的伺服器",
+    "missing": "另有 {{count}} 個已刪除的伺服器仍在選擇中。",
+    "remove_missing": "移除"
   }
 }

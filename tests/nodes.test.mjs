@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   addTags,
+  compareVersions,
+  latestVersion,
   cycleDays,
   cycleKey,
   expiresSoon,
@@ -92,6 +94,12 @@ test("small helpers", () => {
   assert.equal(shortAddress("2603:c024:4500:7e00::1a"), "2603:c024:…:1a");
   assert.equal(shortAddress("2001:db8:42::8"), "2001:db8:42::8");
   assert.equal(shortAddress("114.26.127.189"), "114.26.127.189");
+  assert.equal(compareVersions("1.2.10", "1.2.9"), 1);
+  assert.equal(compareVersions("v1.2.11", "1.2.11"), 0);
+  assert.equal(compareVersions("1.2", "1.2.1"), -1);
+  assert.equal(compareVersions("dev", "1.0.0"), -1);
+  assert.equal(latestVersion([{ version: "1.2.10" }, { version: "" }, { version: "1.2.11" }, { version: "1.2.9" }]), "1.2.11");
+  assert.equal(latestVersion([]), "");
 });
 
 const node = {

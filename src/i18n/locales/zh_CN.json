@@ -1099,6 +1099,9 @@
     "install_title": "安装命令 · {{name}}",
     "column_node": "节点",
     "column_status": "状态",
+    "column_version": "版本",
+    "column_group_tags": "分组 / 标签",
+    "version_outdated": "低于最新版本 {{version}}",
     "column_ip": "IP 地址",
     "column_billing": "账单",
     "column_actions": "操作",
@@ -1189,5 +1192,16 @@
     "error_traffic": "请输入不小于 0 的数字",
     "kernel": "内核",
     "cores": "{{count}} 核"
+  },
+  "node_picker": {
+    "title": "选择服务器",
+    "search": "搜索名称、IP、分组或标签",
+    "by_group": "按分组",
+    "invert": "反选",
+    "clear": "清空",
+    "only_selected": "只看已选",
+    "empty": "没有匹配的服务器",
+    "missing": "另有 {{count}} 个已删除的服务器仍在选择中。",
+    "remove_missing": "移除"
   }
 }

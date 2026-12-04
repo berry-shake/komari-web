@@ -1,7 +1,8 @@
 import React from "react";
+import { Text } from "@radix-ui/themes";
 import { useNodeDetails } from "@/contexts/NodeDetailsContext";
 import { useTranslation } from "react-i18next";
-import Selector from "./Selector";
+import { NodeChecklist } from "./NodeChecklist";
 
 interface NodeSelectorProps {
   className?: string;
@@ -20,28 +21,22 @@ const NodeSelector: React.FC<NodeSelectorProps> = ({
 }) => {
   const { nodeDetail, isLoading, error } = useNodeDetails();
   const { t } = useTranslation();
-  let nodesFiltered = value;
-  if (hiddenUuidOnlyClient) {
-    nodesFiltered = nodesFiltered.filter((node) =>
-      nodeDetail.find((n) => n.uuid === node && !n.is_only_client)
-    );
-  }
-  if (isLoading) return <div>Loading...</div>;
-  if (error) return <div>{error}</div>;
+  const nodes = React.useMemo(
+    () => (hiddenUuidOnlyClient ? nodeDetail.filter((n) => !n.is_only_client) : nodeDetail),
+    [nodeDetail, hiddenUuidOnlyClient],
+  );
+  if (isLoading) return <Text color="gray">{t("loading")}</Text>;
+  if (error) return <Text color="red">{error}</Text>;
 
   return (
-    <Selector
-      className={className}
-      hiddenDescription={hiddenDescription}
-      value={nodesFiltered}
-      onChange={onChange}
-      items={[...nodeDetail]}
-      sortItems={(a, b) => (a.weight ?? 0) - (b.weight ?? 0)}
-      getId={(n) => n.uuid}
-      getLabel={(n) => n.name}
-      searchPlaceholder={t("common.search")}
-      headerLabel={t("common.server")}
-    />
+    <div className={className}>
+      <NodeChecklist nodes={nodes} value={value ?? []} onChange={onChange} />
+      {!hiddenDescription && (
+        <Text as="p" size="1" color="gray" mt="2">
+          {t("common.selected_total", { count: value?.length ?? 0, total: nodes.length })}
+        </Text>
+      )}
+    </div>
   );
 };
 
