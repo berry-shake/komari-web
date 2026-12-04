@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Badge, Button, Card, Flex, IconButton, Switch, Text } from "@radix-ui/themes";
+import { Badge, Button, Card, Flex, IconButton, Switch, Text, Tooltip } from "@radix-ui/themes";
 import { ChevronDown, Download, RefreshCw, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -113,15 +113,12 @@ export default function FrontendUpdateCard() {
   if (check?.error) summary = { text: t("frontend_update.check_failed", { message: check.error }), color: "red" };
   else if (available) summary = { text: t("frontend_update.available", { version: available.version }), color: "green" };
   else if (check?.latest && !check.latest.compatible && isNewerVersion(check.latest.version, status.version))
-    summary = { text: t("frontend_update.needs_server", { version: check.latest.version, level: check.latest.requires_api }), color: "amber" };
+    summary = { text: t("frontend_update.needs_server", { version: check.latest.version }), color: "amber" };
   else if (check) summary = { text: t("frontend_update.up_to_date") };
   const checkedAt = check ? new Date(check.checked_at).toLocaleString(i18n.language) : "";
   const working = busy !== "" || status.updating;
-  // The collapsed row keeps one short line; the full text is in the details.
-  let short = summary.text;
-  if (check?.error) short = t("frontend_update.check_failed_short");
-  else if (!available && check?.latest && !check.latest.compatible && isNewerVersion(check.latest.version, status.version))
-    short = t("frontend_update.needs_server_short");
+  // The header keeps one short line; only a failed check has more to say.
+  const short = check?.error ? t("frontend_update.check_failed_short") : summary.text;
 
   return (
     <Card size="1">
@@ -133,9 +130,6 @@ export default function FrontendUpdateCard() {
             </Text>
             <Badge variant="surface" color="gray">
               {status.version}
-            </Badge>
-            <Badge variant="soft" color={status.source === "installed" ? "blue" : "gray"}>
-              {status.source === "installed" ? t("frontend_update.source_installed") : t("frontend_update.source_embedded")}
             </Badge>
             <Text size="1" color={summary.color ?? "gray"} title={summary.text}>
               {short}
@@ -171,26 +165,28 @@ export default function FrontendUpdateCard() {
           </Flex>
         </Flex>
         {open && (
-          <Flex direction="column" gap="3" pt="3" style={{ borderTop: "1px solid var(--gray-a5)" }}>
-            <Text size="1" color="gray">
-              {t("frontend_update.description")}
-            </Text>
-            <Text size="2" color={summary.color}>
-              {summary.text}
-              {checkedAt && (
-                <Text size="1" color="gray">
-                  {" · "}
-                  {t("frontend_update.checked_at", { time: checkedAt })}
-                </Text>
-              )}
-            </Text>
-            <Flex justify="between" align="center" gap="3" wrap="wrap">
-              <Text as="label" size="2">
-                <Flex gap="2" align="center">
-                  <Switch checked={status.auto_update} disabled={working} onCheckedChange={setAuto} />
-                  <span>{t("frontend_update.auto_update")}</span>
-                </Flex>
+          <Flex direction="column" gap="2" pt="3" style={{ borderTop: "1px solid var(--gray-a5)" }}>
+            {check?.error && (
+              <Text size="2" color="red">
+                {summary.text}
               </Text>
+            )}
+            <Flex justify="between" align="center" gap="3" wrap="wrap">
+              <Flex align="center" gap="3" wrap="wrap">
+                <Tooltip content={t("frontend_update.auto_hint")}>
+                  <Text as="label" size="2">
+                    <Flex gap="2" align="center">
+                      <Switch checked={status.auto_update} disabled={working} onCheckedChange={setAuto} />
+                      <span>{t("frontend_update.auto_update")}</span>
+                    </Flex>
+                  </Text>
+                </Tooltip>
+                {checkedAt && (
+                  <Text size="1" color="gray">
+                    {t("frontend_update.checked_at", { time: checkedAt })}
+                  </Text>
+                )}
+              </Flex>
               {status.source === "installed" && (
                 <Button size="1" variant="soft" color="gray" disabled={working} onClick={() => run("rollback", "/rollback")}>
                   <RotateCcw size={13} aria-hidden />
@@ -198,9 +194,6 @@ export default function FrontendUpdateCard() {
                 </Button>
               )}
             </Flex>
-            <Text size="1" color="gray">
-              {t("frontend_update.footnote", { embedded: status.embedded_version, level: status.api_level })}
-            </Text>
           </Flex>
         )}
       </Flex>
