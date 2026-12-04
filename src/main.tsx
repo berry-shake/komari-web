@@ -85,6 +85,18 @@ const App = () => {
   );
 };
 
+// After the server switches to a newer web build, an open page can ask for
+// code chunks that no longer exist. Reload once to pick up the new build; the
+// marker stops a broken build from reloading in a loop.
+const PRELOAD_RELOAD_KEY = "komari:preload-reload";
+window.addEventListener("vite:preloadError", (event) => {
+  if (sessionStorage.getItem(PRELOAD_RELOAD_KEY)) return;
+  sessionStorage.setItem(PRELOAD_RELOAD_KEY, "1");
+  event.preventDefault();
+  window.location.reload();
+});
+window.setTimeout(() => sessionStorage.removeItem(PRELOAD_RELOAD_KEY), 10_000);
+
 createRoot(document.getElementById("root")!).render(
   <ErrorBoundary>
     <StrictMode>

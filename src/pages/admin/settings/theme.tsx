@@ -31,6 +31,7 @@ import { usePublicInfo } from "@/contexts/PublicInfoContext";
 import Loading from "@/components/loading";
 import { useSettings } from "@/lib/api";
 import UploadDialog from "@/components/UploadDialog";
+import FrontendUpdateCard from "@/components/admin/FrontendUpdateCard";
 import {
   getThemeConfigurationType,
   THEME_CONFIGURATION_MANAGED,
@@ -484,6 +485,8 @@ const ThemePage = () => {
           </Button>
         </Flex>
       </Flex>
+
+      <FrontendUpdateCard />
 
       {/* 主题卡片网格 */}
       {themes.length === 0 ? (

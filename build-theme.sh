@@ -30,5 +30,8 @@ with zipfile.ZipFile(folder / 'dist-release.zip', 'w', zipfile.ZIP_DEFLATED) as 
     for path in sorted(Path('dist').rglob('*')):
         if path.is_file():
             archive.write(path)
+# Published beside the archive so servers can check compatibility (requires_api)
+# without downloading the whole archive.
+(folder / 'komari-theme.json').write_text(json.dumps(theme, ensure_ascii=False, indent=2) + '\n')
 print(f"Built {folder / 'dist-release.zip'} ({theme['version']})")
 PACKAGE
