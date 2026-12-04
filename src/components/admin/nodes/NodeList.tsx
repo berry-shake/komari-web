@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Badge, Button, Card, Checkbox, DropdownMenu, Flex, IconButton, Table, Text, Tooltip } from "@radix-ui/themes";
-import { CircleDollarSign, Download, Ellipsis, Folder, GripVertical, Pencil, Terminal } from "lucide-react";
+import { Badge, Card, Checkbox, Flex, IconButton, Table, Text, Tooltip } from "@radix-ui/themes";
+import { CalendarPlus, CircleDollarSign, Download, Folder, GripVertical, Pencil, Terminal, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -22,7 +22,7 @@ import { toDateInputValue } from "@/utils/dateInput";
 import { computeRenewalDate, formatRenewalExpiry, isRenewalDue } from "@/utils/renewal";
 import { errorMessage, nodeApi, type Node } from "./api.ts";
 import type { EditorTab } from "./NodeEditor.tsx";
-import { compareVersions, cycleKey, expiryOf, parseTags, percent, priceMode, shortAddress } from "./model.ts";
+import { compareVersions, cycleKey, expiryOf, parseTags, priceMode } from "./model.ts";
 import { TagList } from "./TagInput.tsx";
 import type { LiveMap } from "./useLiveStatus.ts";
 
@@ -81,39 +81,53 @@ function DragHandle({ enabled, attributes, listeners }: { enabled: boolean; attr
   );
 }
 
-function NodeName({ node, onDetail }: { node: Node; onDetail: () => void }) {
+const DOT = { online: "var(--green-9)", offline: "var(--red-9)", new: "var(--gray-8)", unknown: "var(--gray-6)" };
+
+function StatusDot({ state }: { state: Connection }) {
   const { t } = useTranslation();
+  const label = t(`node_admin.status_${state}`);
   return (
-    <Flex align="start" gap="2" className="min-w-0">
-      <span className="mt-[2px] shrink-0">
-        <Flag flag={node.region} size="5" />
-      </span>
-      <Flex direction="column" gap="1" className="min-w-0">
-        <Flex align="center" gap="2" wrap="wrap" className="min-w-0">
-          <button type="button" onClick={onDetail} className="min-w-0 cursor-pointer text-left hover:underline" title={t("node_admin.show_detail")}>
-            <Text size="2" weight="bold" style={{ overflowWrap: "anywhere" }}>
-              {node.name}
-            </Text>
-          </button>
-          {node.hidden && (
-            <Tooltip content={t("node_admin.hidden_hint")}>
-              <Badge size="1" color="gray" variant="surface">
-                {t("node_admin.hidden_badge")}
-              </Badge>
-            </Tooltip>
-          )}
-        </Flex>
-        {node.remark && (
-          <Text size="1" color="gray" className="truncate" title={node.remark}>
-            {node.remark}
-          </Text>
-        )}
-      </Flex>
-    </Flex>
+    <Tooltip content={label}>
+      <span role="img" aria-label={label} className="inline-block size-2 shrink-0 rounded-full" style={{ background: DOT[state] }} />
+    </Tooltip>
   );
 }
 
-/** The agent version; older than the newest one among the nodes is marked. */
+function NodeName({ node, live, onDetail }: { node: Node; live: LiveMap | null; onDetail: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-2 gap-y-0.5">
+      <span className="flex items-center gap-1.5">
+        <StatusDot state={connectionOf(node, live)} />
+        {/* The flag brings its own margin; cancel it so it centres on the name. */}
+        <span className="-m-2 inline-flex">
+          <Flag flag={node.region} size="5" />
+        </span>
+      </span>
+      <Flex align="center" gap="2" wrap="wrap" className="min-w-0">
+        <button type="button" onClick={onDetail} className="min-w-0 cursor-pointer text-left hover:underline" title={t("node_admin.show_detail")}>
+          <Text size="2" weight="bold" style={{ overflowWrap: "anywhere" }}>
+            {node.name}
+          </Text>
+        </button>
+        {node.hidden && (
+          <Tooltip content={t("node_admin.hidden_hint")}>
+            <Badge size="1" color="gray" variant="surface">
+              {t("node_admin.hidden_badge")}
+            </Badge>
+          </Tooltip>
+        )}
+      </Flex>
+      {node.remark && (
+        <Text size="1" color="gray" className="col-start-2 truncate" title={node.remark}>
+          {node.remark}
+        </Text>
+      )}
+    </div>
+  );
+}
+
+/** The agent version; one older than most nodes run is marked. */
 function Version({ node, latest }: { node: Node; latest: string }) {
   const { t } = useTranslation();
   if (!node.version) return <Text color="gray">—</Text>;
@@ -143,66 +157,22 @@ function GroupAndTags({ node }: { node: Node }) {
   );
 }
 
-function Meter({ label, value }: { label: string; value: number | null }) {
-  if (value === null) return null;
-  const color = value >= 90 ? "var(--red-9)" : value >= 70 ? "var(--amber-9)" : "var(--accent-9)";
-  return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap" title={`${label} ${value.toFixed(1)}%`}>
-      <Text size="1" color="gray" className="w-[2.2em]">
-        {label}
-      </Text>
-      <span aria-hidden className="relative block h-1.5 w-8 overflow-hidden rounded-full" style={{ background: "var(--gray-a4)" }}>
-        <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${value}%`, background: color }} />
-      </span>
-      <Text size="1" className="w-[2.4em] tabular-nums">
-        {Math.round(value)}%
-      </Text>
-    </span>
-  );
-}
-
-/** Connection state, then CPU and memory use while online. */
-function Status({ node, live, onInstall }: { node: Node; live: LiveMap | null; onInstall: () => void }) {
-  const { t } = useTranslation();
-  const state = connectionOf(node, live);
-  const report = live?.[node.uuid];
-  const dot = { online: "var(--green-9)", offline: "var(--red-9)", new: "var(--gray-8)", unknown: "var(--gray-6)" }[state];
-  return (
-    <Flex direction="column" gap="1" align="start">
-      <Flex align="center" gap="2" className="whitespace-nowrap">
-        <span aria-hidden className="inline-block size-2 shrink-0 rounded-full" style={{ background: dot }} />
-        <Text size="2" color={state === "offline" ? "red" : state === "online" ? undefined : "gray"}>
-          {t(`node_admin.status_${state}`)}
-        </Text>
-      </Flex>
-      {state === "online" && report && (
-        <Flex direction="column">
-          <Meter label="CPU" value={percent(report.cpu, 100)} />
-          <Meter label={t("node_admin.memory")} value={percent(report.ram, report.ram_total || node.mem_total)} />
-        </Flex>
-      )}
-      {state === "new" && (
-        <Button size="1" variant="soft" onClick={onInstall}>
-          {t("node_admin.get_install_command")}
-        </Button>
-      )}
-    </Flex>
-  );
-}
-
-/** An address, shortened if it is a long IPv6 one; a click copies all of it. */
+/** An address in full, which may wrap only after the colons of an IPv6 address; click to copy. */
 function Address({ ip }: { ip: string }) {
   const { t } = useTranslation();
-  const short = shortAddress(ip);
   return (
-    <button
-      type="button"
-      className="cursor-copy whitespace-nowrap text-left hover:underline"
-      title={short === ip ? t("node_admin.click_to_copy") : `${ip}\n${t("node_admin.click_to_copy")}`}
-      onClick={() => copy(ip, t)}
-    >
+    <button type="button" className="cursor-copy text-left hover:underline" title={t("node_admin.click_to_copy")} onClick={() => copy(ip, t)}>
       <Text size="1" style={mono}>
-        {short}
+        {ip.split(":").map((part, i) => (
+          <span key={i}>
+            {i > 0 && (
+              <>
+                :<wbr />
+              </>
+            )}
+            {part}
+          </span>
+        ))}
       </Text>
     </button>
   );
@@ -245,17 +215,30 @@ function RenewButton({ node, onChanged }: { node: Node; onChanged: () => void })
       setPending(false);
     }
   };
+  const label = t("admin.nodeTable.renew");
+  const hint = stamp ? t("node_admin.renew_hint", { date: next!.toLocaleDateString(i18n.language) }) : t("admin.nodeTable.renewUnavailable");
   return (
-    <Tooltip content={stamp ? t("node_admin.renew_hint", { date: next!.toLocaleDateString(i18n.language) }) : t("admin.nodeTable.renewUnavailable")}>
-      <Button size="1" variant="soft" color="green" loading={pending} disabled={!stamp} onClick={renew}>
-        {t("admin.nodeTable.renew")}
-      </Button>
+    <Tooltip
+      content={
+        <>
+          {label}
+          <br />
+          {hint}
+        </>
+      }
+    >
+      {/* The span keeps the tooltip working while the button is disabled. */}
+      <span className="inline-flex">
+        <IconButton size="1" variant="ghost" loading={pending} disabled={!stamp} onClick={renew} aria-label={label}>
+          <CalendarPlus size={15} />
+        </IconButton>
+      </span>
     </Tooltip>
   );
 }
 
 /** Price and cycle, then how long until the node expires. */
-function Billing({ node, onChanged, inline = false }: { node: Node; onChanged: () => void; inline?: boolean }) {
+function Billing({ node, inline = false }: { node: Node; inline?: boolean }) {
   const { t } = useTranslation();
   const mode = priceMode(node.price);
   const expiry = expiryOf(node.expired_at);
@@ -300,28 +283,27 @@ function Billing({ node, onChanged, inline = false }: { node: Node; onChanged: (
           {price}
         </Text>
       )}
-      <Flex gap="2" align="center" className="whitespace-nowrap">
-        {due}
-        <RenewButton node={node} onChanged={onChanged} />
-      </Flex>
+      {due}
     </Flex>
   );
 }
 
-function ActionIcon({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+function ActionIcon({ label, color, onClick, children }: { label: string; color?: "red"; onClick: () => void; children: ReactNode }) {
   return (
     <Tooltip content={label}>
-      <IconButton size="1" variant="ghost" onClick={onClick} aria-label={label}>
+      <IconButton size="1" variant="ghost" color={color} onClick={onClick} aria-label={label}>
         {children}
       </IconButton>
     </Tooltip>
   );
 }
 
-function RowActions({ node, onEdit, onInstall, onDetail, onDelete }: Omit<NodeActions, "onChanged"> & { node: Node }) {
+/** As before the redesign: install, terminal, edit, billing, delete, and renew while it is due. */
+function RowActions({ node, onEdit, onInstall, onDelete, onChanged }: NodeActions & { node: Node }) {
   const { t } = useTranslation();
+  // Left-aligned so the renew icon, shown on some rows only, does not shift the others.
   return (
-    <Flex gap="2" align="center" justify="end" className="whitespace-nowrap">
+    <Flex gap="2" align="center" className="whitespace-nowrap">
       <ActionIcon label={t("admin.nodeTable.installCommand")} onClick={() => onInstall(node)}>
         <Download size={15} />
       </ActionIcon>
@@ -334,21 +316,10 @@ function RowActions({ node, onEdit, onInstall, onDetail, onDelete }: Omit<NodeAc
       <ActionIcon label={t("node_admin.edit_billing")} onClick={() => onEdit(node, "billing")}>
         <CircleDollarSign size={15} />
       </ActionIcon>
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger>
-          <IconButton size="1" variant="ghost" color="gray" aria-label={t("node_admin.more_actions", { name: node.name })}>
-            <Ellipsis size={15} />
-          </IconButton>
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Content align="end">
-          <DropdownMenu.Item onSelect={() => onEdit(node, "traffic")}>{t("node_admin.edit_traffic")}</DropdownMenu.Item>
-          <DropdownMenu.Item onSelect={() => onDetail(node)}>{t("node_admin.show_detail")}</DropdownMenu.Item>
-          <DropdownMenu.Separator />
-          <DropdownMenu.Item color="red" onSelect={() => onDelete(node)}>
-            {t("delete")}
-          </DropdownMenu.Item>
-        </DropdownMenu.Content>
-      </DropdownMenu.Root>
+      <ActionIcon label={t("delete")} color="red" onClick={() => onDelete(node)}>
+        <Trash2 size={15} />
+      </ActionIcon>
+      <RenewButton node={node} onChanged={onChanged} />
     </Flex>
   );
 }
@@ -376,23 +347,21 @@ function TableRow(props: RowProps) {
           <Checkbox checked={selected} onCheckedChange={(v) => onSelect(v === true)} aria-label={t("node_admin.select_node", { name: node.name })} />
         </Flex>
       </Table.Cell>
-      <Table.Cell style={{ maxWidth: 220 }}>
-        <NodeName node={node} onDetail={() => props.onDetail(node)} />
-      </Table.Cell>
-      <Table.Cell>
-        <Status node={node} live={live} onInstall={() => props.onInstall(node)} />
+      {/* Long IPv6 addresses wrap at their colons before names break. */}
+      <Table.Cell style={{ minWidth: 180, maxWidth: 240 }}>
+        <NodeName node={node} live={live} onDetail={() => props.onDetail(node)} />
       </Table.Cell>
       <Table.Cell>
         <Version node={node} latest={props.latestVersion} />
       </Table.Cell>
-      <Table.Cell style={{ maxWidth: 210 }}>
+      <Table.Cell style={{ maxWidth: 300 }}>
         <Addresses node={node} />
       </Table.Cell>
       <Table.Cell style={{ maxWidth: 190 }}>
         <GroupAndTags node={node} />
       </Table.Cell>
       <Table.Cell>
-        <Billing node={node} onChanged={props.onChanged} />
+        <Billing node={node} />
       </Table.Cell>
       <Table.Cell>
         <RowActions {...props} />
@@ -414,15 +383,14 @@ function NodeCard(props: RowProps) {
           <Checkbox checked={selected} onCheckedChange={(v) => onSelect(v === true)} aria-label={t("node_admin.select_node", { name: node.name })} />
         </Flex>
         <Flex direction="column" gap="2" className="min-w-0 flex-1">
-          <NodeName node={node} onDetail={() => props.onDetail(node)} />
+          <NodeName node={node} live={live} onDetail={() => props.onDetail(node)} />
           <Flex gap="3" align="start" wrap="wrap">
-            <Status node={node} live={live} onInstall={() => props.onInstall(node)} />
             {node.version && <Version node={node} latest={props.latestVersion} />}
+            <Addresses node={node} inline />
           </Flex>
-          <Addresses node={node} inline />
           {(node.group || tags.length > 0 || node.price !== 0 || expiryOf(node.expired_at).kind !== "none") && (
             <Flex gap="2" align="center" wrap="wrap">
-              <Billing node={node} onChanged={props.onChanged} inline />
+              <Billing node={node} inline />
               {(node.group || tags.length > 0) && <GroupAndTags node={node} />}
             </Flex>
           )}
@@ -506,7 +474,6 @@ export function NodeList({
                   </Flex>
                 </Table.ColumnHeaderCell>
                 <Table.ColumnHeaderCell>{t("node_admin.column_node")}</Table.ColumnHeaderCell>
-                <Table.ColumnHeaderCell>{t("node_admin.column_status")}</Table.ColumnHeaderCell>
                 <Table.ColumnHeaderCell>{t("node_admin.column_version")}</Table.ColumnHeaderCell>
                 <Table.ColumnHeaderCell>{t("node_admin.column_ip")}</Table.ColumnHeaderCell>
                 <Table.ColumnHeaderCell>{t("node_admin.column_group_tags")}</Table.ColumnHeaderCell>

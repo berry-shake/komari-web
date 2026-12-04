@@ -3,6 +3,7 @@ import { Badge, Button, Card, Flex, IconButton, Switch, Text } from "@radix-ui/t
 import { ChevronDown, Download, RefreshCw, RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { isNewerVersion } from "@/utils/version";
 
 type Release = { version: string; requires_api?: number; compatible: boolean };
 type FrontendStatus = {
@@ -103,11 +104,15 @@ export default function FrontendUpdateCard() {
   if (!status) return null;
 
   const check = status.check;
-  const available = check?.available ?? null;
+  // The last check may predate an update or a rollback: only a release newer
+  // than the frontend in use is an update, and the newest compatible one may
+  // be one again after a rollback.
+  let available = check?.available && isNewerVersion(check.available.version, status.version) ? check.available : null;
+  if (!available && check?.latest?.compatible && isNewerVersion(check.latest.version, status.version)) available = check.latest;
   let summary: { text: string; color?: "red" | "amber" | "green" } = { text: t("frontend_update.never_checked") };
   if (check?.error) summary = { text: t("frontend_update.check_failed", { message: check.error }), color: "red" };
   else if (available) summary = { text: t("frontend_update.available", { version: available.version }), color: "green" };
-  else if (check?.latest && !check.latest.compatible)
+  else if (check?.latest && !check.latest.compatible && isNewerVersion(check.latest.version, status.version))
     summary = { text: t("frontend_update.needs_server", { version: check.latest.version, level: check.latest.requires_api }), color: "amber" };
   else if (check) summary = { text: t("frontend_update.up_to_date") };
   const checkedAt = check ? new Date(check.checked_at).toLocaleString(i18n.language) : "";
@@ -115,7 +120,8 @@ export default function FrontendUpdateCard() {
   // The collapsed row keeps one short line; the full text is in the details.
   let short = summary.text;
   if (check?.error) short = t("frontend_update.check_failed_short");
-  else if (!available && check?.latest && !check.latest.compatible) short = t("frontend_update.needs_server_short");
+  else if (!available && check?.latest && !check.latest.compatible && isNewerVersion(check.latest.version, status.version))
+    short = t("frontend_update.needs_server_short");
 
   return (
     <Card size="1">

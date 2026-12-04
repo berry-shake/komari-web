@@ -198,16 +198,20 @@ export function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-/** The newest agent version among the nodes, or "". */
-export function latestVersion(nodes: { version?: string }[]): string {
-  return nodes.reduce((best, node) => (node.version && compareVersions(node.version, best) > 0 ? node.version : best), "");
-}
-
-/** A long IPv6 address as its first two and last groups, e.g. 2001:b011:…:f722. */
-export function shortAddress(ip: string, max = 22): string {
-  if (ip.length <= max || !ip.includes(":")) return ip;
-  const groups = ip.split(":");
-  return `${groups.slice(0, 2).join(":")}:…:${groups[groups.length - 1]}`;
+/**
+ * The agent version most nodes run (the newer one on a tie), or "". Nodes
+ * below it have not been upgraded yet; a stray newer build does not make
+ * every other node look outdated.
+ */
+export function commonVersion(nodes: { version?: string }[]): string {
+  const counts = new Map<string, number>();
+  for (const node of nodes) if (node.version) counts.set(node.version, (counts.get(node.version) ?? 0) + 1);
+  let best = "";
+  for (const [version, count] of counts) {
+    const top = counts.get(best) ?? 0;
+    if (count > top || (count === top && compareVersions(version, best) > 0)) best = version;
+  }
+  return best;
 }
 
 /** A percentage clamped to 0–100, or null when the total is unknown. */

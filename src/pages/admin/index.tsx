@@ -9,7 +9,7 @@ import { InstallCommandDialog } from "@/components/admin/nodes/InstallCommandDia
 import { NodeDetailDrawer } from "@/components/admin/nodes/NodeDetailDrawer.tsx";
 import { NodeEditor, type EditorTab } from "@/components/admin/nodes/NodeEditor.tsx";
 import { NodeList } from "@/components/admin/nodes/NodeList.tsx";
-import { addTags, expiresSoon, formatTags, groupsOf, latestVersion, matchesSearch, move, orderWeights, parseTags, type Tag } from "@/components/admin/nodes/model.ts";
+import { addTags, expiresSoon, formatTags, groupsOf, commonVersion, matchesSearch, move, orderWeights, parseTags, type Tag } from "@/components/admin/nodes/model.ts";
 import { TagInput } from "@/components/admin/nodes/TagInput.tsx";
 import { useLiveStatus, type LiveMap } from "@/components/admin/nodes/useLiveStatus.ts";
 
@@ -155,7 +155,7 @@ export default function NodesPage() {
 
   const all = useMemo(() => nodes ?? [], [nodes]);
   const groups = useMemo(() => groupsOf(all), [all]);
-  const newest = useMemo(() => latestVersion(all), [all]);
+  const newest = useMemo(() => commonVersion(all), [all]);
   const counts = useMemo(
     () => ({
       all: all.length,

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   addTags,
   compareVersions,
-  latestVersion,
+  commonVersion,
   cycleDays,
   cycleKey,
   expiresSoon,
@@ -15,7 +15,6 @@ import {
   orderWeights,
   parseTags,
   percent,
-  shortAddress,
   priceMode,
   splitTagInput,
 } from "../src/components/admin/nodes/model.ts";
@@ -90,16 +89,15 @@ test("small helpers", () => {
   assert.equal(percent(1, 0), null);
   assert.deepEqual(move(["a", "b", "c", "d"], 3, 1), ["a", "d", "b", "c"]);
   assert.deepEqual(orderWeights(["x", "y"]), { x: 0, y: 1 });
-  assert.equal(shortAddress("2001:b011:9805:5e42:be24:11ff:fed5:f722"), "2001:b011:…:f722");
-  assert.equal(shortAddress("2603:c024:4500:7e00::1a"), "2603:c024:…:1a");
-  assert.equal(shortAddress("2001:db8:42::8"), "2001:db8:42::8");
-  assert.equal(shortAddress("114.26.127.189"), "114.26.127.189");
   assert.equal(compareVersions("1.2.10", "1.2.9"), 1);
   assert.equal(compareVersions("v1.2.11", "1.2.11"), 0);
   assert.equal(compareVersions("1.2", "1.2.1"), -1);
   assert.equal(compareVersions("dev", "1.0.0"), -1);
-  assert.equal(latestVersion([{ version: "1.2.10" }, { version: "" }, { version: "1.2.11" }, { version: "1.2.9" }]), "1.2.11");
-  assert.equal(latestVersion([]), "");
+  // Production had 25 on 1.2.11, 4 on 1.1.93 and one stray 1.5.11.
+  const fleet = [...Array(25).fill({ version: "1.2.11" }), ...Array(4).fill({ version: "1.1.93" }), { version: "1.5.11" }, { version: "" }];
+  assert.equal(commonVersion(fleet), "1.2.11");
+  assert.equal(commonVersion([{ version: "1.2.10" }, { version: "1.2.11" }]), "1.2.11");
+  assert.equal(commonVersion([]), "");
 });
 
 const node = {
